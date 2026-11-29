@@ -21,8 +21,8 @@ import GBRmongodb from "../assets/images/mongodb.svg";
 import GBRselenium from "../assets/images/selenium.svg";
 import GBRsqlite from "../assets/images/sqlite.svg";
 import GBRGO from "../assets/images/GoLogo.png";
+import GBRpostman from "../assets/images/postman.webp";
 import GBRvite from "/vite.svg";
-import GBRpostman from "/postman.webp";
 
 const techCategories = [
   {
