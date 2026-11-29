@@ -22,6 +22,7 @@ import GBRselenium from "../assets/images/selenium.svg";
 import GBRsqlite from "../assets/images/sqlite.svg";
 import GBRGO from "../assets/images/GoLogo.png";
 import GBRvite from "/vite.svg";
+import GBRpostman from "/postman.webp";
 
 const techCategories = [
   {
@@ -59,6 +60,7 @@ const techCategories = [
       { name: "Git", image: GBRgit },
       { name: "Selenium", image: GBRselenium },
       { name: "Jmeter", image: GBRjmeter },
+      { name: "Postman", image: GBRpostman },
     ],
   },
 ];
