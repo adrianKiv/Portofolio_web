@@ -1,4 +1,5 @@
 import React from "react";
+import { usePrefs } from "../i18n/PrefsProvider.jsx";
 
 export default function Pagination({
   page,
@@ -8,6 +9,8 @@ export default function Pagination({
   loading,
   onPageChange,
 }) {
+  const { t } = usePrefs();
+
   if (totalRows <= limit || totalPages <= 1) return null;
 
   const visiblePages = [...new Set([1, page - 1, page, page + 1, totalPages])]
@@ -20,28 +23,29 @@ export default function Pagination({
 
   return (
     <nav
-      className="mt-8 flex flex-col gap-4 border-t border-white/[0.07] pt-5 sm:flex-row sm:items-center sm:justify-between"
-      aria-label="Pagination"
+      className="mt-8 flex flex-col gap-4 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between"
+      aria-label={t("pagination.label")}
     >
-      <p className="text-xs font-medium text-slate-500" aria-live="polite">
-        Menampilkan <span className="text-slate-300">{start}–{end}</span> dari{" "}
-        <span className="text-slate-300">{totalRows}</span> data
-        {loading && <span className="ml-2 text-blue-300">• Memuat...</span>}
+      <p className="text-xs font-medium text-dim" aria-live="polite">
+        {t("pagination.showing")} <span className="text-fg-soft">{start}–{end}</span>{" "}
+        {t("pagination.of")} <span className="text-fg-soft">{totalRows}</span>{" "}
+        {t("pagination.entries")}
+        {loading && <span className="ml-2 text-accent">{`• ${t("pagination.loading")}`}</span>}
       </p>
       <div className="flex items-center gap-2 self-start sm:self-auto">
         <button
           type="button"
-          className={`${buttonClass} border-white/10 bg-white/[0.03] text-slate-300 hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-white`}
+          className={`${buttonClass} border-line bg-tint text-fg-soft hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-fg`}
           onClick={() => onPageChange(page - 1)}
           disabled={loading || page <= 1}
-          aria-label="Halaman sebelumnya"
+          aria-label={t("pagination.previous")}
         >
           ‹
         </button>
         {visiblePages.map((pageNumber, index) => (
           <React.Fragment key={pageNumber}>
             {index > 0 && visiblePages[index - 1] < pageNumber - 1 && (
-              <span className="px-1 text-slate-600" aria-hidden="true">
+              <span className="px-1 text-dim" aria-hidden="true">
                 …
               </span>
             )}
@@ -49,13 +53,13 @@ export default function Pagination({
               type="button"
               className={`${buttonClass} ${
                 pageNumber === page
-                  ? "border-blue-400/50 bg-blue-500/15 text-blue-200 shadow-[0_0_20px_rgba(59,130,246,.12)]"
-                  : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-white"
+                  ? "border-blue-400/50 bg-blue-500/15 text-accent-text shadow-[0_0_20px_rgba(59,130,246,.12)]"
+                  : "border-line bg-tint text-muted hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-fg"
               }`}
               onClick={() => onPageChange(pageNumber)}
               disabled={loading}
               aria-current={pageNumber === page ? "page" : undefined}
-              aria-label={`Halaman ${pageNumber}`}
+              aria-label={`${t("pagination.page")} ${pageNumber}`}
             >
               {pageNumber}
             </button>
@@ -63,10 +67,10 @@ export default function Pagination({
         ))}
         <button
           type="button"
-          className={`${buttonClass} border-white/10 bg-white/[0.03] text-slate-300 hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-white`}
+          className={`${buttonClass} border-line bg-tint text-fg-soft hover:border-blue-400/35 hover:bg-blue-500/10 hover:text-fg`}
           onClick={() => onPageChange(page + 1)}
           disabled={loading || page >= totalPages}
-          aria-label="Halaman berikutnya"
+          aria-label={t("pagination.next")}
         >
           ›
         </button>

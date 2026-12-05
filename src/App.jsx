@@ -4,22 +4,28 @@ import Project from "./partials/Project.jsx";
 import Achievements from "./partials/Achievements.jsx";
 import Contact from "./partials/Contact.jsx";
 import TechStack from "./partials/TechStack.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePrefs } from "./i18n/PrefsProvider.jsx";
 
-const railItems = [
-  { id: "about", number: "01", label: "Profile" },
-  { id: "experiences", number: "02", label: "Journey" },
-  { id: "achievements", number: "03", label: "Recognition" },
-  { id: "projects", number: "04", label: "Projects" },
-  { id: "techstacks", number: "05", label: "Toolkit" },
-  { id: "contact", number: "06", label: "Contact" },
+const railSections = [
+  { id: "about", number: "01", labelKey: "rail.about" },
+  { id: "experiences", number: "02", labelKey: "rail.experiences" },
+  { id: "achievements", number: "03", labelKey: "rail.achievements" },
+  { id: "projects", number: "04", labelKey: "rail.projects" },
+  { id: "techstacks", number: "05", labelKey: "rail.tech" },
+  { id: "contact", number: "06", labelKey: "rail.contact" },
 ];
 
 function App() {
+  const { t } = usePrefs();
   const [activeSection, setActiveSection] = useState("about");
+  const railItems = useMemo(
+    () => railSections.map((item) => ({ ...item, label: t(item.labelKey) })),
+    [t],
+  );
 
   useEffect(() => {
-    const sections = railItems
+    const sections = railSections
     .map((item) => document.getElementById(item.id))
     .filter(Boolean);
 
@@ -60,7 +66,7 @@ function App() {
       });
 
       const marker = window.innerHeight * 0.42;
-      let activeId = railItems[0].id;
+      let activeId = railSections[0].id;
 
       sections.forEach((section) => {
         const rect = section.getBoundingClientRect();
@@ -89,7 +95,7 @@ function App() {
   }, []);
 
   return (
-    <main className="site-shell overflow-hidden bg-[#080c14] text-slate-100">
+    <main className="site-shell overflow-hidden bg-page text-fg-body">
       <div className="page-grid" aria-hidden="true" />
       <div className="cinematic-background" aria-hidden="true">
         <span className="cinematic-orb cinematic-orb-one" />
@@ -98,7 +104,7 @@ function App() {
         <span className="cinematic-ring cinematic-ring-one" />
         <span className="cinematic-ring cinematic-ring-two" />
       </div>
-      <aside className="section-rail" aria-label="Section navigation">
+      <aside className="section-rail" aria-label={t("pagination.label")}>
         <div className="section-rail-line" aria-hidden="true">
           <div
             className="section-rail-progress"

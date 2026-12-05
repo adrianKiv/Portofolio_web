@@ -1,10 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion as Motion, useReducedMotion } from "motion/react";
 import Pagination from "./Pagination.jsx";
+import { usePrefs } from "../i18n/PrefsProvider.jsx";
 
 const PAGE_LIMIT = 6;
 
 export default function Achievements() {
+  const { t } = usePrefs();
+  const translate = useRef(t);
+  translate.current = t;
   const reduceMotion = useReducedMotion();
   const compactMotion = reduceMotion || (typeof window !== "undefined" && window.innerWidth < 768);
   const [achiv, setAchiv] = useState([]);
@@ -31,7 +35,7 @@ export default function Achievements() {
       signal: controller.signal,
     })
       .then((response) => {
-        if (!response.ok) throw new Error("Gagal mengambil data pencapaian");
+        if (!response.ok) throw new Error(translate.current("achievements.error"));
         return response.json();
       })
       .then((result) => {
@@ -86,17 +90,17 @@ export default function Achievements() {
   }, [achiv]);
 
   return (
-    <section ref={sectionRef} id="achievements" className="site-section border-y border-white/5 py-24">
+    <section ref={sectionRef} id="achievements" className="site-section border-y border-line py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="section-kicker">03 / Recognition</span>
-            <h2 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-6xl">
-              Achievements
+            {t("achievements.kicker")}
+            <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
+              {t("achievements.title")}
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-7 text-slate-400">
-            Academic milestones and professional certifications that shaped my technical foundation.
+          <p className="max-w-md text-sm leading-7 text-muted">
+            {t("achievements.lead")}
           </p>
         </div>
 
@@ -105,8 +109,8 @@ export default function Achievements() {
             <div className="api-loading">
               <span className="api-loading-spinner" aria-hidden="true" />
               <div>
-                <p>Sedang mengambil data dari GO API</p>
-                <span>Menyiapkan pencapaian</span>
+                <p>{t("achievements.loading")}</p>
+                <span>{t("achievements.loadingSub")}</span>
               </div>
             </div>
             <div className="achievement-skeleton">
@@ -133,26 +137,26 @@ export default function Achievements() {
               viewport={{ once: false, amount: 0.18 }}
               whileHover={reduceMotion ? undefined : { y: -8 }}
               transition={{ duration: 0.62, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="group min-h-[300px] rounded-2xl border border-white/8 bg-[#0b111d] p-7 transition-all duration-700 data-[visible=false]:translate-y-12 data-[visible=false]:opacity-0 data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 sm:p-9"
+              className="group min-h-[300px] rounded-2xl border border-line bg-surface p-7 transition-all duration-700 data-[visible=false]:translate-y-12 data-[visible=false]:opacity-0 data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 sm:p-9"
             >
               <div className="flex items-start justify-between gap-4">
-                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
                   {item.type}
                 </span>
-                <span className="text-xs font-semibold text-slate-500">{item.date}</span>
+                <span className="text-xs font-semibold text-dim">{item.date}</span>
               </div>
-              <h3 className="mt-8 max-w-xl text-xl font-bold text-white transition group-hover:text-blue-300 sm:text-2xl">
+              <h3 className="mt-8 max-w-xl text-xl font-bold text-fg transition group-hover:text-accent-text sm:text-2xl">
                 {item.title}
               </h3>
-              <p className="mt-4 text-sm leading-7 text-slate-400">{item.description}</p>
+              <p className="mt-4 text-sm leading-7 text-muted">{item.description}</p>
               {item.link && (
                 <a
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-7 inline-flex text-xs font-bold uppercase tracking-wider text-blue-400 transition hover:text-blue-300"
+                  className="mt-7 inline-flex text-xs font-bold uppercase tracking-wider text-accent transition hover:text-accent-text"
                 >
-                  View credential →
+                  {t("achievements.credential")} →
                 </a>
               )}
             </Motion.article>

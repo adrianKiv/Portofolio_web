@@ -6,10 +6,14 @@ import {
   TypingTextCursor,
 } from "@animate-ui/react/primitives/texts/typing";
 import Pagination from "./Pagination.jsx";
+import { usePrefs } from "../i18n/PrefsProvider.jsx";
 
 const PAGE_LIMIT = 7;
 
 export default function Project() {
+  const { t } = usePrefs();
+  const translate = useRef(t);
+  translate.current = t;
   const reduceMotion = useReducedMotion();
   const compactMotion = reduceMotion || (typeof window !== "undefined" && window.innerWidth < 768);
   const [projects, setProjects] = useState([]);
@@ -38,7 +42,7 @@ export default function Project() {
       signal: controller.signal,
     })
       .then((response) => {
-        if (!response.ok) throw new Error("Gagal mengambil data proyek");
+        if (!response.ok) throw new Error(translate.current("projects.error"));
         return response.json();
       })
       .then((result) => {
@@ -142,14 +146,14 @@ export default function Project() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <span className="section-kicker">04 / Selected work</span>
-            <h2 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-6xl">
-              Featured Projects
+            {t("projects.kicker")}
+            <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
+              {t("projects.title")}
             </h2>
           </div>
           <div className="flex gap-5 text-sm">
-            <a href="https://github.com/adrianKiv" target="_blank" rel="noopener noreferrer" className="text-slate-400 transition hover:text-blue-400">GitHub ↗</a>
-            <a href="https://www.linkedin.com/in/adrianmulianto" target="_blank" rel="noopener noreferrer" className="text-slate-400 transition hover:text-blue-400">LinkedIn ↗</a>
+            <a href="https://github.com/adrianKiv" target="_blank" rel="noopener noreferrer" className="text-muted transition hover:text-accent">GitHub ↗</a>
+            <a href="https://www.linkedin.com/in/adrianmulianto" target="_blank" rel="noopener noreferrer" className="text-muted transition hover:text-accent">LinkedIn ↗</a>
           </div>
         </div>
 
@@ -158,8 +162,8 @@ export default function Project() {
             <div className="api-loading">
               <span className="api-loading-spinner" aria-hidden="true" />
               <div>
-                <p>Sedang mengambil data dari GO API</p>
-                <span>Menyiapkan proyek unggulan</span>
+                <p>{t("projects.loading")}</p>
+                <span>{t("projects.loadingSub")}</span>
               </div>
             </div>
             <div className="project-skeleton">
@@ -184,14 +188,14 @@ export default function Project() {
               viewport={{ once: false, amount: 0.12 }}
               whileHover={reduceMotion ? undefined : { y: -6 }}
               transition={{ duration: 0.72, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className={`reveal-${index % 2 === 0 ? "left" : "right"} group overflow-hidden rounded-3xl border border-white/8 bg-[#0b111d] transition duration-500 hover:-translate-y-1 hover:border-blue-400/25 ${index === 0 ? "md:col-span-2" : ""}`}
+              className={`reveal-${index % 2 === 0 ? "left" : "right"} group overflow-hidden rounded-3xl border border-line bg-surface transition duration-500 hover:-translate-y-1 hover:border-blue-400/25 ${index === 0 ? "md:col-span-2" : ""}`}
             >
               <button
                 type="button"
                 onClick={() => setSelectedProject(project)}
                 className="block w-full text-left"
               >
-                <div className={`relative overflow-hidden bg-slate-900 ${index === 0 ? "h-72 sm:h-[440px]" : "h-64 sm:h-72"}`}>
+                <div className={`relative overflow-hidden bg-surface-2 ${index === 0 ? "h-72 sm:h-[440px]" : "h-64 sm:h-72"}`}>
                   <img
                     src={project.image}
                     alt={project.title}
@@ -203,35 +207,35 @@ export default function Project() {
               <div className="p-6 sm:p-8">
                 <div className="flex flex-wrap gap-2 rounded-xl border border-blue-400/10 bg-blue-500/[0.035] p-3">
                   {project.subtitle.split(",").map((tech) => (
-                    <span key={tech} className="rounded-md border border-white/8 bg-[#111827] px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                    <span key={tech} className="rounded-md border border-line bg-surface-2 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
                       {tech.trim().replace(/^&\s*/, "")}
                     </span>
                   ))}
                 </div>
-                <h3 className="mt-4 text-xl font-bold text-white sm:text-2xl">
+                <h3 className="mt-4 text-xl font-bold text-fg sm:text-2xl">
                   {project.title.replace(/^\d+\.\s*/, "")}
                 </h3>
-                <p className="mt-3 line-clamp-2 text-sm leading-7 text-slate-400">
+                <p className="mt-3 line-clamp-2 text-sm leading-7 text-muted">
                   {project.detail}
                 </p>
-                <div className="mt-6 flex items-center gap-2 border-t border-white/8 pt-5">
+                <div className="mt-6 flex items-center gap-2 border-t border-line pt-5">
                   {project.github && (
-                    <a href={project.github} target="_blank" rel="noopener noreferrer" title="View on GitHub" className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/[0.03] text-slate-300 transition hover:border-white/25 hover:bg-white/10 hover:text-white">
+                    <a href={project.github} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} GitHub`} className="grid h-10 w-10 place-items-center rounded-full border border-line bg-tint text-fg-soft transition hover:border-line-strong hover:bg-tint-strong hover:text-fg">
                       <FaGithub className="text-lg" />
                     </a>
                   )}
                   {project.youtube && (
-                    <a href={project.youtube} target="_blank" rel="noopener noreferrer" title="View on YouTube" className="grid h-10 w-10 place-items-center rounded-full border border-red-400/15 bg-red-500/[0.07] text-red-400 transition hover:border-red-400/40 hover:bg-red-500/15">
+                    <a href={project.youtube} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} YouTube`} className="grid h-10 w-10 place-items-center rounded-full border border-red-400/15 bg-red-500/[0.07] text-red-400 transition hover:border-red-400/40 hover:bg-red-500/15">
                       <FaYoutube className="text-lg" />
                     </a>
                   )}
                   {project.linkedin && (
-                    <a href={project.linkedin} target="_blank" rel="noopener noreferrer" title="View on LinkedIn" className="grid h-10 w-10 place-items-center rounded-full border border-blue-400/15 bg-blue-500/[0.07] text-blue-400 transition hover:border-blue-400/40 hover:bg-blue-500/15">
+                    <a href={project.linkedin} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} LinkedIn`} className="grid h-10 w-10 place-items-center rounded-full border border-blue-400/15 bg-blue-500/[0.07] text-blue-400 transition hover:border-blue-400/40 hover:bg-blue-500/15">
                       <FaLinkedin className="text-lg" />
                     </a>
                   )}
                   <button type="button" onClick={() => setSelectedProject(project)} className="ml-auto text-xs font-bold uppercase tracking-wider text-blue-400 transition hover:text-blue-300">
-                    View details →
+                    {t("projects.details")} →
                   </button>
                 </div>
               </div>
@@ -258,7 +262,7 @@ export default function Project() {
           exit={{ opacity: 0 }}
         >
           <Motion.div
-            className="detail-modal relative max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-[28px] border border-blue-400/15 bg-[#0b111d] shadow-[0_30px_120px_rgba(0,0,0,.65)]"
+            className="detail-modal relative max-h-[92vh] w-full max-w-5xl overflow-hidden rounded-[28px] border border-line bg-surface shadow-[0_30px_120px_var(--c-shadow)]"
             onClick={(event) => event.stopPropagation()}
             initial={compactMotion ? false : { opacity: 0, y: 36, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -268,26 +272,26 @@ export default function Project() {
             <div className="absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-blue-400/70 to-transparent" />
             <button
               onClick={() => setSelectedProject(null)}
-              className="absolute right-4 top-4 z-30 grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-[#080c14]/85 text-xl text-slate-300 backdrop-blur transition hover:border-blue-400/40 hover:bg-blue-500/10 hover:text-white"
-              aria-label="Close"
+              className="absolute right-4 top-4 z-30 grid h-10 w-10 place-items-center rounded-full border border-line bg-page/85 text-xl text-fg-soft backdrop-blur transition hover:border-blue-400/40 hover:bg-blue-500/10 hover:text-fg"
+              aria-label={t("projects.close")}
             >
               ×
             </button>
             <div className="max-h-[92vh] overflow-y-auto">
               <div className="relative h-52 overflow-hidden sm:h-80">
                 <img src={selectedProject.image} alt={selectedProject.title} className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0b111d] via-[#0b111d]/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent" />
               </div>
               <div className="px-6 pb-8 sm:px-9 sm:pb-10">
-                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue-400">
-                  Featured project
+                <span className="text-[10px] font-bold uppercase tracking-[0.22em] text-accent">
+                  {t("projects.featured")}
                 </span>
-                <h3 className="mt-3 text-3xl font-black leading-tight tracking-tight text-white sm:text-5xl">
+                <h3 className="mt-3 text-3xl font-black leading-tight tracking-tight text-fg sm:text-5xl">
                   {selectedProject.title.replace(/^\d+\.\s*/, "")}
                 </h3>
                 <div className="mt-5 flex flex-wrap gap-2">
                   {selectedProject.subtitle.split(",").map((tech) => (
-                    <span key={tech} className="rounded-full border border-blue-400/15 bg-blue-500/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-blue-300">
+                    <span key={tech} className="rounded-full border border-blue-400/15 bg-blue-500/[0.06] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
                       {tech.trim().replace(/^&\s*/, "")}
                     </span>
                   ))}
@@ -298,7 +302,7 @@ export default function Project() {
                     duration={14}
                     delay={180}
                     inView
-                    className="text-[15px] leading-8 text-slate-300 sm:text-base sm:leading-9"
+                    className="text-[15px] leading-8 text-fg-soft sm:text-base sm:leading-9"
                   >
                     <TypingTextCursor className="text-blue-400" />
                   </TypingText>

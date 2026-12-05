@@ -23,10 +23,11 @@ import GBRsqlite from "../assets/images/sqlite.svg";
 import GBRGO from "../assets/images/GoLogo.png";
 import GBRpostman from "../assets/images/postman.webp";
 import GBRvite from "/vite.svg";
+import { usePrefs } from "../i18n/PrefsProvider.jsx";
 
 const techCategories = [
   {
-    title: "Frontend & Mobile",
+    titleKey: "tech.categories.frontend",
     techs: [
       { name: "HTML", image: GBRhtml },
       { name: "CSS", image: GBRcss },
@@ -39,7 +40,7 @@ const techCategories = [
     ],
   },
   {
-    title: "Backend & Languages",
+    titleKey: "tech.categories.backend",
     techs: [
       { name: "NodeJS", image: GBRnodejs },
       { name: "Laravel", image: GBRlaravel },
@@ -51,7 +52,7 @@ const techCategories = [
     ],
   },
   {
-    title: "Database & Tools",
+    titleKey: "tech.categories.data",
     techs: [
       { name: "MySQL", image: GBRmysql },
       { name: "PostgreSQL", image: GBRpostgresql },
@@ -66,6 +67,7 @@ const techCategories = [
 ];
 
 export default function TechStack() {
+  const { t } = usePrefs();
   const cardsRef = useRef([]);
   const reduceMotion = useReducedMotion();
   const compactMotion = reduceMotion || (typeof window !== "undefined" && window.innerWidth < 768);
@@ -104,30 +106,30 @@ export default function TechStack() {
   return (
     <section
       id="techstacks"
-      className="site-section border-y border-white/5 py-24"
+      className="site-section border-y border-line py-24"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12">
-          <span className="section-kicker">05 / Toolkit</span>
-          <h2 className="mt-5 text-4xl font-black tracking-tight text-white sm:text-6xl">
-            Technology Stack
+          {t("tech.kicker")}
+          <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
+            {t("tech.title")}
           </h2>
-          <p className="mt-5 max-w-xl text-sm leading-7 text-slate-400">
-            Languages and tools used across frontend, backend, databases, testing, and deployment.
+          <p className="mt-5 max-w-xl text-sm leading-7 text-muted">
+            {t("tech.lead")}
           </p>
         </div>
-        <div className="grid gap-px overflow-hidden rounded-3xl border border-white/8 bg-white/8 lg:grid-cols-3">
+        <div className="grid gap-px overflow-hidden rounded-3xl border border-line bg-line lg:grid-cols-3">
           {techCategories.map((category, catIndex) => (
             <Motion.div
               key={catIndex}
-              className="bg-[#0b111d] p-6 sm:p-8"
+              className="bg-surface p-6 sm:p-8"
               initial={compactMotion ? false : { opacity: 0, y: 32 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, amount: 0.2 }}
               transition={{ duration: 0.62, delay: catIndex * 0.1, ease: [0.16, 1, 0.3, 1] }}
             >
-              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-blue-300">
-                {category.title}
+              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-accent-text">
+                {t(category.titleKey)}
               </h3>
               <div className="mt-7 grid grid-cols-3 gap-3">
                 {category.techs.map((item, itemIndex) => {
@@ -148,7 +150,7 @@ export default function TechStack() {
                         alt={item.name}
                         className="h-9 w-9 object-contain grayscale opacity-50 transition duration-500 group-hover:grayscale-0 group-hover:opacity-100"
                       />
-                      <span className="mt-3 text-center text-[9px] font-semibold text-slate-500 transition group-hover:text-blue-300">
+                      <span className="mt-3 text-center text-[9px] font-semibold text-dim transition group-hover:text-accent-text">
                         {item.name}
                       </span>
                     </Motion.div>
