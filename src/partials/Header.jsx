@@ -94,7 +94,7 @@ function Header() {
               </span>
               <span className="text-sm font-bold tracking-[0.22em] text-fg">ADRIAN</span>
             </a>
-            <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
+            {/* <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 lg:flex">
               {navLinks.map((link, index) => (
                 <a
                   key={index}
@@ -105,7 +105,7 @@ function Header() {
                   {link.text}
                 </a>
               ))}
-            </div>
+            </div> */}
             <div className="flex items-center gap-2 sm:gap-3">
               <HeaderControls />
               <a

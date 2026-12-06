@@ -126,7 +126,7 @@ function App() {
         <span className="cinematic-ring cinematic-ring-one" />
         <span className="cinematic-ring cinematic-ring-two" />
       </div>
-      <aside className="section-rail" aria-label={t("pagination.label")}>
+      {/* <aside className="section-rail" aria-label={t("pagination.label")}>
         <div className="section-rail-line" aria-hidden="true">
           <div
             className="section-rail-progress"
@@ -149,7 +149,7 @@ function App() {
             </span>
           </a>
         ))}
-      </aside>
+      </aside> */}
       <About />
       <div className="section-gap" aria-hidden="true" />
       <Experience />
