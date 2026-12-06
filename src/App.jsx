@@ -117,7 +117,7 @@ function App() {
   }, []);
 
   return (
-    <main className="site-shell overflow-hidden bg-page text-fg-body">
+    <main className="site-shell bg-page text-fg-body">
       <div className="page-grid" aria-hidden="true" />
       <div className="cinematic-background" aria-hidden="true">
         <span className="cinematic-orb cinematic-orb-one" />

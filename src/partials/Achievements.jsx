@@ -126,6 +126,7 @@ export default function Achievements() {
               end: () => `+=${Math.round(cards.length * 62)}%`,
               pin: true,
               pinSpacing: true,
+              refreshPriority: 1,
               scrub: 0.55,
               anticipatePin: 1,
               invalidateOnRefresh: true,
