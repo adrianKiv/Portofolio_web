@@ -1,23 +1,27 @@
 import React, { useEffect, useRef, useState } from "react";
-import { motion as Motion, useReducedMotion } from "motion/react";
 import Pagination from "./Pagination.jsx";
 import { usePrefs } from "../i18n/PrefsProvider.jsx";
+import { loadScrollFx, useScrollFx, useScrollRefresh } from "../utils/scrollFx.js";
 
 const PAGE_LIMIT = 6;
 
+const pad = (value) => String(value).padStart(2, "0");
+
 export default function Achievements() {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const translate = useRef(t);
   translate.current = t;
-  const reduceMotion = useReducedMotion();
-  const compactMotion = reduceMotion || (typeof window !== "undefined" && window.innerWidth < 768);
+  const fx = useScrollFx();
   const [achiv, setAchiv] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [totalRows, setTotalRows] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeIndexRef = useRef(0);
   const sectionRef = useRef(null);
+  const stackRef = useRef(null);
   const cardsRef = useRef([]);
 
   const changePage = (nextPage) => {
@@ -63,6 +67,8 @@ export default function Achievements() {
         );
         setTotalRows(rowCount);
         setTotalPages(pageCount);
+        activeIndexRef.current = 0;
+        setActiveIndex(0);
       })
       .catch((fetchError) => {
         if (fetchError.name !== "AbortError") setError(fetchError.message);
@@ -74,34 +80,163 @@ export default function Achievements() {
     return () => controller.abort();
   }, [page]);
 
+  // Fallback (mobile / reduced motion): reveal per kartu seperti sebelumnya.
   useEffect(() => {
+    if (fx) return undefined;
     const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => {
-        entry.target.setAttribute(
-          "data-visible",
-          entry.isIntersecting ? "true" : "false",
-        );
+      (entries, currentObserver) => entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.setAttribute("data-visible", "true");
+        currentObserver.unobserve(entry.target);
       }),
-      { threshold: 0.12 },
+      { threshold: 0.01, rootMargin: "0px 0px 140px 0px" },
     );
     const cards = cardsRef.current.filter(Boolean);
     cards.forEach((card) => observer.observe(card));
-    return () => cards.forEach((card) => observer.unobserve(card));
-  }, [achiv]);
+    return () => observer.disconnect();
+  }, [fx, achiv]);
+
+  // Efek utama: section ditahan (pin) lalu kartu berganti satu per satu.
+  useEffect(() => {
+    if (!fx || achiv.length < 2) return undefined;
+    const section = sectionRef.current;
+    const cards = Array.from(stackRef.current?.querySelectorAll(".ach-card") ?? []);
+    if (!section || cards.length < 2) return undefined;
+
+    let context;
+    let cancelled = false;
+    loadScrollFx()
+      .then(({ gsap }) => {
+        if (cancelled) return;
+        context = gsap.context(() => {
+          gsap.set(cards, {
+            autoAlpha: 0,
+            yPercent: 8,
+            scale: 0.96,
+            force3D: true,
+            willChange: "transform, opacity",
+          });
+          gsap.set(cards[0], { autoAlpha: 1, yPercent: 0, scale: 1 });
+
+          const timeline = gsap.timeline({
+            defaults: { ease: "none" },
+            scrollTrigger: {
+              trigger: section,
+              start: "top top",
+              end: () => `+=${Math.round(cards.length * 62)}%`,
+              pin: true,
+              pinSpacing: true,
+              scrub: 0.55,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => {
+                const steps = cards.length - 1;
+                const next = Math.min(
+                  steps,
+                  Math.max(0, Math.round(self.progress * steps - 0.1)),
+                );
+                if (activeIndexRef.current !== next) {
+                  activeIndexRef.current = next;
+                  setActiveIndex(next);
+                }
+              },
+            },
+          });
+
+          cards.forEach((card, index) => {
+            if (index === 0) return;
+            const start = index - 1;
+            timeline
+              .to(cards[index - 1], { autoAlpha: 0, yPercent: -9, scale: 0.95, duration: 0.7 }, start)
+              .fromTo(
+                card,
+                { autoAlpha: 0, yPercent: 11, scale: 0.95 },
+                { autoAlpha: 1, yPercent: 0, scale: 1, duration: 0.7 },
+                start + 0.18,
+              );
+          });
+        }, section);
+      })
+      .catch((error) => {
+        console.error("Unable to initialize achievement scroll animation.", error);
+      });
+
+    return () => {
+      cancelled = true;
+      context?.revert();
+    };
+  }, [fx, achiv, lang]);
+
+  useScrollRefresh(fx, [fx, achiv, lang]);
+
+  const total = achiv.length;
 
   return (
-    <section ref={sectionRef} id="achievements" className="site-section border-y border-line py-24">
+    <section
+      ref={sectionRef}
+      id="achievements"
+      data-scroll-fx={fx ? "on" : "off"}
+      className="site-section border-y border-line py-24"
+    >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="mb-12 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            {t("achievements.kicker")}
-            <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
+        <div className="ach-stage">
+          <div className="ach-head">
+            <div className="section-kicker mb-6">{t("achievements.kicker")}</div>
+            <h2 className="text-4xl font-black tracking-tight text-fg sm:text-6xl">
               {t("achievements.title")}
             </h2>
+            <p className="mt-5 max-w-md text-sm leading-7 text-muted">
+              {t("achievements.lead")}
+            </p>
+
+            {fx && total > 1 && (
+              <div className="ach-meter" aria-hidden="true">
+                <span className="ach-meter-count">
+                  {pad(activeIndex + 1)} <i>/ {pad(total)}</i>
+                </span>
+                <span className="ach-meter-track">
+                  <span
+                    className="ach-meter-fill"
+                    style={{ transform: `scaleX(${(activeIndex + 1) / total})` }}
+                  />
+                </span>
+              </div>
+            )}
           </div>
-          <p className="max-w-md text-sm leading-7 text-muted">
-            {t("achievements.lead")}
-          </p>
+
+          <div ref={stackRef} className="ach-stack">
+            {achiv.map((item, index) => (
+              <article
+                key={item.id ?? index}
+                ref={(el) => (cardsRef.current[index] = el)}
+                data-visible="false"
+                className="ach-card"
+              >
+                <div className="ach-card-surface group rounded-2xl border border-line bg-surface p-7 sm:p-9">
+                <div className="flex items-start justify-between gap-4">
+                  <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
+                    {item.type}
+                  </span>
+                  <span className="text-xs font-semibold text-dim">{item.date}</span>
+                </div>
+                <h3 className="mt-8 max-w-xl text-xl font-bold text-fg transition group-hover:text-accent-text sm:text-2xl">
+                  {item.title}
+                </h3>
+                <p className="mt-4 text-sm leading-7 text-muted">{item.description}</p>
+                {item.link && (
+                  <a
+                    href={item.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-7 inline-flex text-xs font-bold uppercase tracking-wider text-accent transition hover:text-accent-text"
+                  >
+                    {t("achievements.credential")} →
+                  </a>
+                )}
+                </div>
+              </article>
+            ))}
+          </div>
         </div>
 
         {loading && achiv.length === 0 && (
@@ -125,43 +260,6 @@ export default function Achievements() {
         )}
         {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <div className="grid gap-5 md:grid-cols-2">
-          {achiv.map((item, index) => (
-            <Motion.article
-              key={item.id ?? index}
-              ref={(el) => (cardsRef.current[index] = el)}
-              data-visible="false"
-              style={{ transitionDelay: `${index * 90}ms` }}
-              initial={compactMotion ? false : { opacity: 0, y: 28 }}
-              whileInView={{ opacity: 1, y: 0, x: 0 }}
-              viewport={{ once: false, amount: 0.18 }}
-              whileHover={reduceMotion ? undefined : { y: -8 }}
-              transition={{ duration: 0.62, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className="group min-h-[300px] rounded-2xl border border-line bg-surface p-7 transition-all duration-700 data-[visible=false]:translate-y-12 data-[visible=false]:opacity-0 data-[visible=true]:translate-y-0 data-[visible=true]:opacity-100 sm:p-9"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <span className="rounded-full border border-blue-400/20 bg-blue-500/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
-                  {item.type}
-                </span>
-                <span className="text-xs font-semibold text-dim">{item.date}</span>
-              </div>
-              <h3 className="mt-8 max-w-xl text-xl font-bold text-fg transition group-hover:text-accent-text sm:text-2xl">
-                {item.title}
-              </h3>
-              <p className="mt-4 text-sm leading-7 text-muted">{item.description}</p>
-              {item.link && (
-                <a
-                  href={item.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-7 inline-flex text-xs font-bold uppercase tracking-wider text-accent transition hover:text-accent-text"
-                >
-                  {t("achievements.credential")} →
-                </a>
-              )}
-            </Motion.article>
-          ))}
-        </div>
         <Pagination
           page={page}
           totalPages={totalPages}

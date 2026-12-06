@@ -1,5 +1,5 @@
 import CVyan from "/CV_Adrian_Mulianto.pdf";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HiOutlineMenuAlt3, HiOutlineX } from "react-icons/hi";
 import { FiArrowDownRight, FiDownload } from "react-icons/fi";
 import Fotowis from "../assets/images/fotowis.jpeg";
@@ -18,6 +18,7 @@ function Header() {
   const [typingSpeed, setTypingSpeed] = useState(130);
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrolledRef = useRef(false);
 
   useEffect(() => {
     setText("");
@@ -48,7 +49,14 @@ function Header() {
   }, [text, isDeleting, loopNum, typingSpeed, words]);
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 10);
+    const handleScroll = () => {
+      const nextScrolled = window.scrollY > 10;
+      if (scrolledRef.current === nextScrolled) return;
+      scrolledRef.current = nextScrolled;
+      setScrolled(nextScrolled);
+    };
+
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);

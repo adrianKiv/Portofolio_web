@@ -320,6 +320,9 @@ footer {
 .cinematic-ring {
   position: absolute;
   display: block;
+}
+
+.cinematic-orb {
   will-change: transform;
 }
 
@@ -607,15 +610,16 @@ footer {
   pointer-events: none;
 }
 
-.site-section > .mx-auto,
-header > .relative,
-footer > .mx-auto {
+.site-section > .mx-auto {
   transition: transform 180ms linear;
-  will-change: transform;
 }
 
 .site-section > .mx-auto {
   transform: translate3d(0, var(--section-parallax, 0), 0);
+}
+
+.site-section.is-parallax-active > .mx-auto {
+  will-change: transform;
 }
 
 .site-shell > * {
@@ -797,12 +801,15 @@ footer > .mx-auto {
     rgba(37, 99, 235, 0.25) 360deg
   );
   animation: border-spin 5s linear infinite;
+  animation-play-state: paused;
   opacity: 0;
   transition: opacity 500ms ease;
 }
 
 .rotating-border[data-visible="true"]::before {
   opacity: 1;
+  animation-play-state: running;
+  will-change: transform;
 }
 
 .rotating-border[data-visible="true"] img {
@@ -1099,10 +1106,12 @@ footer > .mx-auto {
 }
 
 .experience-top-progress {
+  width: 100%;
   height: 1px;
   background: linear-gradient(90deg, #1d4ed8, #60a5fa, #bfdbfe);
   box-shadow: 0 0 14px rgba(96, 165, 250, 0.95);
-  transition: width 120ms linear;
+  transform: scaleX(0);
+  transform-origin: left center;
 }
 
 .experience-row {
@@ -1129,13 +1138,13 @@ footer > .mx-auto {
   content: "";
   position: absolute;
   z-index: 4;
-  left: -10%;
+  left: 0;
   top: 0;
   width: 8%;
   height: 100%;
   opacity: 0;
   background: linear-gradient(90deg, transparent, rgba(147, 197, 253, 0.14), transparent);
-  transform: skewX(-18deg);
+  transform: translate3d(-120%, 0, 0) skewX(-18deg);
   transition: none;
   pointer-events: none;
 }
@@ -1158,7 +1167,10 @@ footer > .mx-auto {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.16em;
-  transition: all 500ms ease;
+  transition:
+    color 350ms ease,
+    text-shadow 350ms ease,
+    transform 350ms ease;
 }
 
 .experience-row.is-active .experience-number {
@@ -1184,10 +1196,10 @@ footer > .mx-auto {
 
 @keyframes experience-scan {
   from {
-    left: -10%;
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
   }
   to {
-    left: 105%;
+    transform: translate3d(1410%, 0, 0) skewX(-18deg);
   }
 }
 
@@ -1251,6 +1263,10 @@ footer > .mx-auto {
   header > .relative,
   footer > .mx-auto {
     transform: none !important;
+  }
+
+  .site-section.is-parallax-active > .mx-auto {
+    will-change: auto;
   }
 
   .cinematic-orb-one {
@@ -1404,6 +1420,29 @@ footer > .mx-auto {
   #projects .grid.gap-5,
   #achievements .grid.gap-5 {
     grid-template-columns: 1fr;
+  }
+
+  #achievements .ach-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.875rem;
+  }
+
+  #achievements .ach-card-surface {
+    padding: 1.25rem;
+  }
+
+  #achievements .ach-card-surface h3 {
+    margin-top: 1.25rem;
+    font-size: 1.125rem;
+  }
+
+  #achievements .ach-card-surface p {
+    margin-top: 0.75rem;
+    line-height: 1.65;
+  }
+
+  #achievements .ach-card-surface a {
+    margin-top: 1rem;
   }
 
   #projects article,
@@ -1630,4 +1669,196 @@ html.theme-fade *::after {
 .icon-switch:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
+}
+
+
+/* ---------------------------------------------------------------
+   Scroll FX — Achievements (pinned stack) & Projects (horizontal)
+   Hanya aktif saat <section data-scroll-fx="on"> (desktop, no
+   reduced-motion). Tanpa itu, layout jatuh ke grid biasa.
+---------------------------------------------------------------- */
+.ach-stage { display: block; }
+.ach-head { margin-bottom: 2.5rem; }
+.ach-stack { display: grid; gap: 1.25rem; }
+
+@media (min-width: 768px) {
+  .ach-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.ach-card {
+  transition:
+    opacity 620ms ease,
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.site-section[data-scroll-fx="off"] .ach-card[data-visible="false"] {
+  opacity: 0;
+  transform: translateY(26px);
+}
+
+/* ---- pinned stage ---- */
+.site-section[data-scroll-fx="on"] {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 5.25rem;
+  padding-bottom: 1.5rem;
+}
+
+.site-section[data-scroll-fx="on"] .mb-12 {
+  margin-bottom: 1.5rem;
+}
+
+.site-section[data-scroll-fx="on"] > .mx-auto {
+  transform: none;
+  will-change: auto;
+}
+
+.site-section[data-scroll-fx="on"] .ach-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+}
+
+.site-section[data-scroll-fx="on"] .ach-head { margin-bottom: 0; }
+
+.site-section[data-scroll-fx="on"] .ach-stack {
+  position: relative;
+  display: block;
+  height: min(58vh, 470px);
+}
+
+.site-section[data-scroll-fx="on"] .ach-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.site-section[data-scroll-fx="on"] .ach-card-surface {
+  width: 100%;
+}
+
+.site-section[data-scroll-fx="on"] .ach-card-surface p {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ach-meter {
+  margin-top: 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ach-meter-count {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--c-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-meter-count i {
+  font-style: normal;
+  color: var(--c-dim);
+}
+
+.ach-meter-track {
+  position: relative;
+  height: 2px;
+  width: min(220px, 42%);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--c-line-strong);
+}
+
+.ach-meter-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: var(--c-accent);
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---- projects ---- */
+.proj-viewport { position: relative; }
+.proj-track { display: grid; gap: 1.25rem; }
+.proj-track.is-scroll-animated { will-change: transform; }
+
+@media (min-width: 768px) {
+  .proj-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.proj-media { height: 16rem; }
+
+@media (min-width: 640px) {
+  .proj-media { height: 18rem; }
+}
+
+/* HP / tablet: carousel geser native, tanpa pin (paling halus di layar sentuh) */
+@media (max-width: 1023px) {
+  .proj-viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .proj-viewport::-webkit-scrollbar { display: none; }
+
+  .proj-track {
+    display: flex;
+    width: max-content;
+    gap: 1rem;
+  }
+
+  .proj-card {
+    width: min(84vw, 400px);
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+  }
+}
+
+/* Desktop + fx aktif: track lebar, digeser GSAP saat section di-pin */
+.site-section[data-scroll-fx="on"] .proj-viewport {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%);
+}
+
+.site-section[data-scroll-fx="on"] .proj-track {
+  display: flex;
+  width: max-content;
+  gap: 1.5rem;
+}
+
+.site-section[data-scroll-fx="on"] .proj-card {
+  width: clamp(420px, 40vw, 600px);
+  flex: 0 0 auto;
+}
+
+.site-section[data-scroll-fx="on"] .proj-media {
+  height: clamp(170px, 25vh, 300px);
+}
+
+@media (min-width: 1024px) and (max-height: 880px) {
+  .site-section[data-scroll-fx="on"] .ach-stack { height: min(52vh, 390px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ach-card,
+  .ach-meter-fill { transition: none; }
 }

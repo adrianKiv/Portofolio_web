@@ -7,15 +7,17 @@ import {
 } from "@animate-ui/react/primitives/texts/typing";
 import Pagination from "./Pagination.jsx";
 import { usePrefs } from "../i18n/PrefsProvider.jsx";
+import { loadScrollFx, useScrollFx, useScrollRefresh } from "../utils/scrollFx.js";
 
 const PAGE_LIMIT = 7;
 
 export default function Project() {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const translate = useRef(t);
   translate.current = t;
   const reduceMotion = useReducedMotion();
   const compactMotion = reduceMotion || (typeof window !== "undefined" && window.innerWidth < 768);
+  const fx = useScrollFx();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -23,8 +25,9 @@ export default function Project() {
   const [totalRows, setTotalRows] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const sectionRef = useRef(null);
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
   const [selectedProject, setSelectedProject] = useState(null);
-  const cardsRef = useRef([]);
   const restoreScrollRef = useRef(true);
 
   const changePage = (nextPage) => {
@@ -83,6 +86,57 @@ export default function Project() {
     return () => controller.abort();
   }, [page]);
 
+  // Efek utama: scroll vertikal diubah jadi geseran horizontal kartu.
+  useEffect(() => {
+    if (!fx || projects.length < 2) return undefined;
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    const viewport = viewportRef.current;
+    if (!section || !track || !viewport) return undefined;
+
+    const distance = () => Math.max(0, track.scrollWidth - viewport.clientWidth);
+
+    let context;
+    let cancelled = false;
+    loadScrollFx()
+      .then(({ gsap }) => {
+        if (cancelled) return;
+        track.classList.add("is-scroll-animated");
+        context = gsap.context(() => {
+          gsap.set(track, { force3D: true });
+          gsap.fromTo(
+            track,
+            { x: 0 },
+            {
+              x: () => -distance(),
+              ease: "none",
+              scrollTrigger: {
+                trigger: section,
+                start: "top top",
+                end: () => `+=${Math.max(distance(), 1)}`,
+                pin: true,
+                pinSpacing: true,
+                scrub: 0.6,
+                anticipatePin: 1,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+        }, section);
+      })
+      .catch((error) => {
+        console.error("Unable to initialize project scroll animation.", error);
+      });
+
+    return () => {
+      cancelled = true;
+      context?.revert();
+      track.classList.remove("is-scroll-animated");
+    };
+  }, [fx, projects, lang]);
+
+  useScrollRefresh(fx, [fx, projects, lang]);
+
   useEffect(() => {
     if (!selectedProject) return undefined;
     document.body.classList.add("modal-open");
@@ -129,29 +183,22 @@ export default function Project() {
     };
   }, [selectedProject]);
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => entries.forEach((entry) => {
-        entry.target.setAttribute("data-visible", entry.isIntersecting ? "true" : "false");
-      }),
-      { threshold: 0.12 },
-    );
-    const cards = cardsRef.current.filter(Boolean);
-    cards.forEach((card) => observer.observe(card));
-    return () => cards.forEach((card) => observer.unobserve(card));
-  }, [projects]);
-
   return (
-    <section ref={sectionRef} id="projects" className="site-section py-24">
+    <section
+      ref={sectionRef}
+      id="projects"
+      data-scroll-fx={fx ? "on" : "off"}
+      className="site-section py-24"
+    >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            {t("projects.kicker")}
-            <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
+            <div className="section-kicker mb-6">{t("projects.kicker")}</div>
+            <h2 className="text-4xl font-black tracking-tight text-fg sm:text-6xl">
               {t("projects.title")}
             </h2>
           </div>
-          <div className="flex gap-5 text-sm">
+          <div className="flex items-center gap-5 text-sm">
             <a href="https://github.com/adrianKiv" target="_blank" rel="noopener noreferrer" className="text-muted transition hover:text-accent">GitHub ↗</a>
             <a href="https://www.linkedin.com/in/adrianmulianto" target="_blank" rel="noopener noreferrer" className="text-muted transition hover:text-accent">LinkedIn ↗</a>
           </div>
@@ -177,71 +224,69 @@ export default function Project() {
         )}
         {error && <p className="text-sm text-red-400">{error}</p>}
 
-        <div className="grid gap-5 md:grid-cols-2">
-          {projects.map((project, index) => (
-            <Motion.article
-              key={project.id ?? index}
-              ref={(el) => (cardsRef.current[index] = el)}
-              data-visible="false"
-              initial={compactMotion ? { opacity: 0, y: 24 } : { opacity: 0, x: index % 2 === 0 ? -54 : 54, y: 24 }}
-              whileInView={{ opacity: 1, x: 0, y: 0 }}
-              viewport={{ once: false, amount: 0.12 }}
-              whileHover={reduceMotion ? undefined : { y: -6 }}
-              transition={{ duration: 0.72, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
-              className={`reveal-${index % 2 === 0 ? "left" : "right"} group overflow-hidden rounded-3xl border border-line bg-surface transition duration-500 hover:-translate-y-1 hover:border-blue-400/25 ${index === 0 ? "md:col-span-2" : ""}`}
-            >
-              <button
-                type="button"
-                onClick={() => setSelectedProject(project)}
-                className="block w-full text-left"
+        <div ref={viewportRef} className="proj-viewport">
+          <div ref={trackRef} className="proj-track">
+            {projects.map((project) => (
+              <article
+                key={project.id}
+                className="proj-card group overflow-hidden rounded-3xl border border-line bg-surface transition duration-500 hover:-translate-y-1 hover:border-blue-400/25"
               >
-                <div className={`relative overflow-hidden bg-surface-2 ${index === 0 ? "h-72 sm:h-[440px]" : "h-64 sm:h-72"}`}>
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080c14] via-transparent to-transparent opacity-80" />
+                <button
+                  type="button"
+                  onClick={() => setSelectedProject(project)}
+                  className="block w-full text-left"
+                >
+                  <div className="proj-media relative overflow-hidden bg-surface-2">
+                    <img
+                      src={project.image}
+                      alt={project.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080c14] via-transparent to-transparent opacity-80" />
+                  </div>
+                </button>
+                <div className="p-6 sm:p-8">
+                  <div className="flex flex-wrap gap-2 rounded-xl border border-blue-400/10 bg-blue-500/[0.035] p-3">
+                    {project.subtitle.split(",").map((tech) => (
+                      <span key={tech} className="rounded-md border border-line bg-surface-2 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
+                        {tech.trim().replace(/^&\s*/, "")}
+                      </span>
+                    ))}
+                  </div>
+                  <h3 className="mt-4 text-xl font-bold text-fg sm:text-2xl">
+                    {project.title.replace(/^\d+\.\s*/, "")}
+                  </h3>
+                  <p className="mt-3 line-clamp-2 text-sm leading-7 text-muted">
+                    {project.detail}
+                  </p>
+                  <div className="mt-6 flex items-center gap-2 border-t border-line pt-5">
+                    {project.github && (
+                      <a href={project.github} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} GitHub`} className="grid h-10 w-10 place-items-center rounded-full border border-line bg-tint text-fg-soft transition hover:border-line-strong hover:bg-tint-strong hover:text-fg">
+                        <FaGithub className="text-lg" />
+                      </a>
+                    )}
+                    {project.youtube && (
+                      <a href={project.youtube} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} YouTube`} className="grid h-10 w-10 place-items-center rounded-full border border-red-400/15 bg-red-500/[0.07] text-red-400 transition hover:border-red-400/40 hover:bg-red-500/15">
+                        <FaYoutube className="text-lg" />
+                      </a>
+                    )}
+                    {project.linkedin && (
+                      <a href={project.linkedin} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} LinkedIn`} className="grid h-10 w-10 place-items-center rounded-full border border-blue-400/15 bg-blue-500/[0.07] text-blue-400 transition hover:border-blue-400/40 hover:bg-blue-500/15">
+                        <FaLinkedin className="text-lg" />
+                      </a>
+                    )}
+                    <button type="button" onClick={() => setSelectedProject(project)} className="ml-auto text-xs font-bold uppercase tracking-wider text-blue-400 transition hover:text-blue-300">
+                      {t("projects.details")} →
+                    </button>
+                  </div>
                 </div>
-              </button>
-              <div className="p-6 sm:p-8">
-                <div className="flex flex-wrap gap-2 rounded-xl border border-blue-400/10 bg-blue-500/[0.035] p-3">
-                  {project.subtitle.split(",").map((tech) => (
-                    <span key={tech} className="rounded-md border border-line bg-surface-2 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-accent-text">
-                      {tech.trim().replace(/^&\s*/, "")}
-                    </span>
-                  ))}
-                </div>
-                <h3 className="mt-4 text-xl font-bold text-fg sm:text-2xl">
-                  {project.title.replace(/^\d+\.\s*/, "")}
-                </h3>
-                <p className="mt-3 line-clamp-2 text-sm leading-7 text-muted">
-                  {project.detail}
-                </p>
-                <div className="mt-6 flex items-center gap-2 border-t border-line pt-5">
-                  {project.github && (
-                    <a href={project.github} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} GitHub`} className="grid h-10 w-10 place-items-center rounded-full border border-line bg-tint text-fg-soft transition hover:border-line-strong hover:bg-tint-strong hover:text-fg">
-                      <FaGithub className="text-lg" />
-                    </a>
-                  )}
-                  {project.youtube && (
-                    <a href={project.youtube} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} YouTube`} className="grid h-10 w-10 place-items-center rounded-full border border-red-400/15 bg-red-500/[0.07] text-red-400 transition hover:border-red-400/40 hover:bg-red-500/15">
-                      <FaYoutube className="text-lg" />
-                    </a>
-                  )}
-                  {project.linkedin && (
-                    <a href={project.linkedin} target="_blank" rel="noopener noreferrer" title={`${t("projects.open")} LinkedIn`} className="grid h-10 w-10 place-items-center rounded-full border border-blue-400/15 bg-blue-500/[0.07] text-blue-400 transition hover:border-blue-400/40 hover:bg-blue-500/15">
-                      <FaLinkedin className="text-lg" />
-                    </a>
-                  )}
-                  <button type="button" onClick={() => setSelectedProject(project)} className="ml-auto text-xs font-bold uppercase tracking-wider text-blue-400 transition hover:text-blue-300">
-                    {t("projects.details")} →
-                  </button>
-                </div>
-              </div>
-            </Motion.article>
-          ))}
+              </article>
+            ))}
+          </div>
         </div>
+
         <Pagination
           page={page}
           totalPages={totalPages}

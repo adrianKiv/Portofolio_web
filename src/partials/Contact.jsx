@@ -35,7 +35,7 @@ export default function Contact() {
         >
           <div className="absolute -right-32 -top-32 h-80 w-80 rounded-full bg-blue-600/20 blur-[100px]" />
           <div className="relative">
-            {t("contact.kicker")}
+            <div className="section-kicker mb-6">{t("contact.kicker")}</div>
             <h2 className="mt-6 max-w-4xl text-4xl font-black leading-tight tracking-tight text-fg sm:text-6xl">
               {t("contact.titleA")}
               <span className="block text-accent">{t("contact.titleB")}</span>

@@ -23,10 +23,9 @@ export default function Experience() {
   const [totalPages, setTotalPages] = useState(0);
   const sectionRef = useRef(null);
   const [selectedExperience, setSelectedExperience] = useState(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [activeNodes, setActiveNodes] = useState([]);
   const timelineRef = useRef(null);
   const nodesRef = useRef([]);
+  const progressRef = useRef(null);
   const restoreScrollRef = useRef(true);
 
   const changePage = (nextPage) => {
@@ -121,35 +120,63 @@ export default function Experience() {
   }, [selectedExperience]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (!timelineRef.current) return;
-      const rect = timelineRef.current.getBoundingClientRect();
-      const trigger = window.innerHeight * 0.5;
-      const distance = trigger - rect.top;
-      setScrollProgress(
-        Math.max(0, Math.min(100, (distance / rect.height) * 100)),
-      );
+    let frameId = null;
 
-      const active = [];
-      nodesRef.current.forEach((node, index) => {
-        if (node) {
+    const updateTimeline = () => {
+      frameId = null;
+      const timeline = timelineRef.current;
+      if (!timeline) return;
+
+      const rect = timeline.getBoundingClientRect();
+      const trigger = window.innerHeight * 0.5;
+      const progress = rect.height > 0
+        ? Math.max(0, Math.min(1, (trigger - rect.top) / rect.height))
+        : 0;
+      const rowStates = nodesRef.current
+        .filter(Boolean)
+        .map((node) => {
           const nodeRect = node.getBoundingClientRect();
-          if (trigger >= nodeRect.top + nodeRect.height / 2) active.push(index);
+          return {
+            node,
+            active: trigger >= nodeRect.top + nodeRect.height / 2,
+          };
+        });
+
+      if (progressRef.current) {
+        const transform = `scaleX(${progress})`;
+        if (progressRef.current.style.transform !== transform) {
+          progressRef.current.style.transform = transform;
+        }
+      }
+
+      rowStates.forEach(({ node, active }) => {
+        if (node.classList.contains("is-active") !== active) {
+          node.classList.toggle("is-active", active);
         }
       });
-      setActiveNodes(active);
     };
 
-    handleScroll();
+    const handleScroll = () => {
+      if (frameId === null) {
+        frameId = window.requestAnimationFrame(updateTimeline);
+      }
+    };
+
+    updateTimeline();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    window.addEventListener("resize", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("resize", handleScroll);
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
+    };
   }, [experiences]);
 
   return (
     <section ref={sectionRef} id="experiences" className="site-section py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12">
-          {t("experience.kicker")}
+          <div className="section-kicker mb-6">{t("experience.kicker")}</div>
           <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
             {t("experience.title")}
           </h2>
@@ -183,15 +210,9 @@ export default function Experience() {
 
         <div className="experience-stack relative" ref={timelineRef}>
           <div className="experience-top-line" aria-hidden="true">
-            <div
-              className="experience-top-progress"
-              style={{ width: `${scrollProgress}%` }}
-            />
+            <div ref={progressRef} className="experience-top-progress" />
           </div>
           {experiences.map((exp, index) => (
-            (() => {
-              const isActive = activeNodes.includes(index);
-              return (
             <Motion.button
               key={exp.ID ?? index}
               ref={(el) => (nodesRef.current[index] = el)}
@@ -202,11 +223,7 @@ export default function Experience() {
               viewport={{ once: false, amount: 0.25 }}
               whileHover={reduceMotion ? undefined : { x: 5 }}
               transition={{ duration: 0.58, delay: index * 0.07, ease: [0.16, 1, 0.3, 1] }}
-              className={`experience-row group relative grid w-full gap-4 overflow-hidden border-b border-line py-8 text-left transition-all duration-700 md:grid-cols-[70px_minmax(280px,1fr)_minmax(180px,.55fr)_44px] md:items-center ${
-                isActive
-                  ? "is-active border-blue-400/35"
-                  : ""
-              }`}
+              className="experience-row group relative grid w-full gap-4 overflow-hidden border-b border-line py-8 text-left transition-colors duration-300 md:grid-cols-[70px_minmax(280px,1fr)_minmax(180px,.55fr)_44px] md:items-center"
             >
               <span className="ml-3 experience-number">
                 {String((page - 1) * PAGE_LIMIT + index + 1).padStart(2, "0")}
@@ -222,8 +239,6 @@ export default function Experience() {
                 ↗
               </span>
             </Motion.button>
-              );
-            })()
           ))}
         </div>
         <Pagination

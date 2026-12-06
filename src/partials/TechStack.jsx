@@ -110,7 +110,7 @@ export default function TechStack() {
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="mb-12">
-          {t("tech.kicker")}
+          <div className="section-kicker mb-6">{t("tech.kicker")}</div>
           <h2 className="mt-5 text-4xl font-black tracking-tight text-fg sm:text-6xl">
             {t("tech.title")}
           </h2>

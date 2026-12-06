@@ -25,14 +25,55 @@ function App() {
   );
 
   useEffect(() => {
-    const sections = railSections
-    .map((item) => document.getElementById(item.id))
-    .filter(Boolean);
+    const sections = Array.from(document.querySelectorAll(".site-section"));
+    const navigationSections = railSections
+      .map((item) => ({
+        id: item.id,
+        element: document.getElementById(item.id),
+      }))
+      .filter((item) => item.element);
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
 
     let frameId = null;
+    const parallaxObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle("is-parallax-active", entry.isIntersecting);
+        });
+      },
+      { rootMargin: "100px 0px" },
+    );
+    sections.forEach((section) => parallaxObserver.observe(section));
 
     const updateActiveSection = () => {
       frameId = null;
+      const viewportCenter = window.innerHeight / 2;
+      const sectionMetrics = sections.map((section, index) => {
+        const rect = section.getBoundingClientRect();
+        const offset = (rect.top + rect.height / 2 - viewportCenter) / window.innerHeight;
+        const cappedOffset = Math.max(-1, Math.min(1, offset));
+        return {
+          element: section,
+          top: rect.top,
+          parallax: section.dataset.scrollFx === "on" || mobileQuery.matches
+            ? 0
+            : cappedOffset * (index % 2 === 0 ? -10 : 10),
+        };
+      });
+      const metricsByElement = new Map(
+        sectionMetrics.map((metric) => [metric.element, metric]),
+      );
+      const navigationMetrics = navigationSections.map(({ id, element }) => ({
+        id,
+        top: metricsByElement.get(element)?.top ?? element.getBoundingClientRect().top,
+      }));
+
+      let activeId = railSections[0].id;
+      const marker = window.innerHeight * 0.42;
+      navigationMetrics.forEach((metric) => {
+        if (metric.top <= marker) activeId = metric.id;
+      });
+
       document.documentElement.style.setProperty(
         "--scroll-depth",
         `${window.scrollY}px`,
@@ -49,28 +90,8 @@ function App() {
         "--orb-three-offset",
         `${window.scrollY * -0.08}px`,
       );
-
-      document.querySelectorAll(".site-section").forEach((section, index) => {
-        const rect = section.getBoundingClientRect();
-        const viewportCenter = window.innerHeight / 2;
-        const sectionCenter = rect.top + rect.height / 2;
-        const offset = (sectionCenter - viewportCenter) / window.innerHeight;
-        const cappedOffset = Math.max(-1, Math.min(1, offset));
-        const mobileOffset = window.matchMedia("(max-width: 767px)").matches
-          ? 0
-          : cappedOffset * (index % 2 === 0 ? -10 : 10);
-        section.style.setProperty(
-          "--section-parallax",
-          `${mobileOffset}px`,
-        );
-      });
-
-      const marker = window.innerHeight * 0.42;
-      let activeId = railSections[0].id;
-
-      sections.forEach((section) => {
-        const rect = section.getBoundingClientRect();
-        if (rect.top <= marker) activeId = section.id;
+      sectionMetrics.forEach(({ element, parallax }) => {
+        element.style.setProperty("--section-parallax", `${parallax}px`);
       });
       setActiveSection((current) =>
         current === activeId ? current : activeId,
@@ -90,6 +111,7 @@ function App() {
     return () => {
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", handleScroll);
+      parallaxObserver.disconnect();
       if (frameId !== null) window.cancelAnimationFrame(frameId);
     };
   }, []);
