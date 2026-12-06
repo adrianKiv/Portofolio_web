@@ -246,7 +246,7 @@ body.modal-open nav {
 }
 
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   background: var(--c-base);
   scroll-snap-type: none;
   overflow-x: hidden;
